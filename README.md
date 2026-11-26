@@ -25,12 +25,17 @@ request, contact details, guest count, and room category, then stores it in
 MongoDB; a request is not a confirmed reservation or payment.
 
 The room catalog includes detailed room pages at `/rooms/<room-id>`. The
-dashboard starts at `/dashboard` and includes booking requests, properties,
-rooms, and users. Dashboard APIs only allow accounts listed in the backend
-`ADMIN_EMAILS` environment variable. Admins can update booking request status,
-edit property information, manage room inventory, and suspend or reactivate
-guest accounts. Suspended users are signed out and cannot sign in until
-reactivated.
+dashboard starts at `/dashboard` and includes an overview, booking requests
+with expandable details, a monthly confirmed-stay availability calendar,
+properties, rooms, and users. Dashboard APIs only allow accounts listed in the
+backend `ADMIN_EMAILS` environment variable. Admins can update booking request
+status, edit property information, manage room inventory, and suspend or
+reactivate guest accounts. Suspended users are signed out and cannot sign in
+until reactivated. Availability is informational: only confirmed bookings
+appear, and each confirmed request is counted as one room unit.
+The room add/edit form includes property and room identity, occupancy and bed
+layout, size and view, price and inventory, meal plan, photos with cover-image
+description, amenities, highlights, accessibility, and stay policies.
 
 Development output is written to `.next-dev`, separately from the `.next`
 production build directory, so running the dev server and building the project

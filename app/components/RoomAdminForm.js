@@ -15,6 +15,7 @@ const emptyRoom = {
   roomType: "",
   shortDescription: "",
   description: "",
+  imageAlt: "",
   capacity: "",
   adults: "",
   children: "0",
@@ -51,6 +52,7 @@ function toFormRoom(room) {
   return {
     ...emptyRoom,
     ...room,
+    imageAlt: room.imageAlt || `${room.name} at ${room.hotelName}`,
     capacity: String(room.capacity ?? ""),
     adults: String(room.adults ?? ""),
     children: String(room.children ?? 0),
@@ -212,6 +214,7 @@ export default function RoomAdminForm({ roomId }) {
             <nav aria-label="Management navigation">
               <Link href="/dashboard"><span aria-hidden="true">⌂</span> Overview</Link>
               <Link href="/dashboard/bookings"><span aria-hidden="true">▣</span> Booking requests</Link>
+              <Link href="/dashboard/availability"><span aria-hidden="true">▦</span> Availability</Link>
               <Link href="/dashboard/properties"><span aria-hidden="true">⌖</span> Properties</Link>
               <Link className="is-current" href="/dashboard/rooms"><span aria-hidden="true">▦</span> Rooms &amp; inventory</Link>
               <Link href="/dashboard/users"><span aria-hidden="true">♙</span> Users &amp; guests</Link>
@@ -313,8 +316,12 @@ export default function RoomAdminForm({ roomId }) {
                 <section className="admin-form-section">
                   <div className="admin-form-section-heading"><span>04</span><div><h2>Photos &amp; room features</h2><p>Share room photos and the amenities guests can expect.</p></div></div>
                   <div className="admin-form-grid">
-                    <label className="admin-field admin-field-full">Room photo URLs <span className="admin-field-hint">One public HTTPS image URL per line. The first is used as the cover photo.</span>
+                    <label className="admin-field admin-field-full">Room photo URLs <span className="admin-field-hint">One public HTTPS image URL per line. The first is used as the cover photo. Add up to 12 images.</span>
                       <textarea value={imagesText} onChange={(event) => setImagesText(event.target.value)} placeholder="https://images.example.com/your-room.jpg" rows={3} required />
+                    </label>
+                    <label className="admin-field admin-field-full">Cover photo description (alt text)
+                      <input name="imageAlt" value={values.imageAlt} onChange={updateField} placeholder="e.g. King bed and balcony overlooking the sea" maxLength={240} />
+                      <span className="admin-field-hint">Describe what is visible in the first photo so guests using screen readers can understand it.</span>
                     </label>
                     <label className="admin-field admin-field-full">Amenities <span className="admin-field-hint">One amenity per line.</span>
                       <textarea value={amenitiesText} onChange={(event) => setAmenitiesText(event.target.value)} placeholder={"Free Wi-Fi\nAir conditioning\nCoffee and tea maker"} rows={5} required />

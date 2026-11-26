@@ -82,6 +82,7 @@ export default function RoomAdminDashboard() {
             <nav aria-label="Management navigation">
               <Link href="/dashboard"><span aria-hidden="true">⌂</span> Overview</Link>
               <Link href="/dashboard/bookings"><span aria-hidden="true">▣</span> Booking requests</Link>
+              <Link href="/dashboard/availability"><span aria-hidden="true">▦</span> Availability</Link>
               <Link href="/dashboard/properties"><span aria-hidden="true">⌖</span> Properties</Link>
               <Link className="is-current" href="/dashboard/rooms"><span aria-hidden="true">▦</span> Rooms &amp; inventory</Link>
               <Link href="/dashboard/users"><span aria-hidden="true">♙</span> Users &amp; guests</Link>

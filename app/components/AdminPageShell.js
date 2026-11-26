@@ -3,6 +3,7 @@ import Link from "next/link";
 const navigation = [
   { href: "/dashboard", label: "Overview", icon: "⌂", key: "overview" },
   { href: "/dashboard/bookings", label: "Booking requests", icon: "▣", key: "bookings" },
+  { href: "/dashboard/availability", label: "Availability", icon: "▦", key: "availability" },
   { href: "/dashboard/properties", label: "Properties", icon: "⌖", key: "properties" },
   { href: "/dashboard/rooms", label: "Rooms & inventory", icon: "▦", key: "rooms" },
   { href: "/dashboard/users", label: "Users & guests", icon: "♙", key: "users" }

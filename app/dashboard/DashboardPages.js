@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import AdminPageShell from "../components/AdminPageShell";
 import { adminRequest, getAdminErrorMessage } from "./adminApi";
@@ -45,7 +45,9 @@ function StatCards({ items }) {
 
 function formatDate(value, options = { dateStyle: "medium" }) {
   const date = new Date(value);
-  return Number.isNaN(date.valueOf()) ? "—" : new Intl.DateTimeFormat("en", options).format(date);
+  return Number.isNaN(date.valueOf())
+    ? "—"
+    : new Intl.DateTimeFormat("en", { timeZone: "UTC", ...options }).format(date);
 }
 
 function statusClass(status) {
@@ -104,6 +106,7 @@ export function OverviewDashboard() {
         ) : <div className="admin-empty-state"><span aria-hidden="true">▣</span><h3>No requests yet</h3><p>New room enquiries will appear here as soon as guests send them.</p></div>}
       </section>
       <div className="admin-quick-links">
+        <Link href="/dashboard/availability"><span aria-hidden="true">▦</span><strong>Check availability</strong><small>View confirmed stays by room and date</small></Link>
         <Link href="/dashboard/properties"><span aria-hidden="true">⌖</span><strong>Manage properties</strong><small>{loading || error ? "—" : count.activeProperties} active properties</small></Link>
         <Link href="/dashboard/rooms"><span aria-hidden="true">▦</span><strong>Manage room inventory</strong><small>Update room details and availability</small></Link>
         <Link href="/dashboard/users"><span aria-hidden="true">♙</span><strong>Manage users</strong><small>Review guest accounts and status</small></Link>
@@ -119,6 +122,7 @@ export function BookingDashboard() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState("");
+  const [expandedBooking, setExpandedBooking] = useState("");
 
   const loadBookings = useCallback(async () => {
     setLoading(true);
@@ -178,16 +182,30 @@ export function BookingDashboard() {
         {loading ? <div className="admin-empty-state" role="status">Loading booking requests…</div> : error ? null : visibleBookings.length ? (
           <div className="admin-table-wrap">
             <table className="admin-room-table admin-wide-table">
-              <thead><tr><th>GUEST</th><th>STAY</th><th>DATES / PARTY</th><th>REFERENCE</th><th>RECEIVED</th><th>STATUS</th></tr></thead>
+              <thead><tr><th>GUEST</th><th>STAY</th><th>DATES / PARTY</th><th>REFERENCE</th><th>RECEIVED</th><th>STATUS</th><th><span className="visually-hidden">Details</span></th></tr></thead>
               <tbody>{visibleBookings.map((booking) => (
-                <tr key={booking._id}>
-                  <td><strong>{booking.guestName}</strong><span className="admin-cell-secondary"><a href={`mailto:${encodeURIComponent(booking.email)}`}>{booking.email}</a></span><span className="admin-cell-secondary"><a href={`tel:${encodeURIComponent(booking.phone)}`}>{booking.phone}</a></span></td>
-                  <td><strong>{booking.hotelName}</strong><span className="admin-cell-secondary">{booking.roomName || booking.roomCategory}</span></td>
-                  <td>{formatDate(booking.checkIn, { month: "short", day: "numeric" })} – {formatDate(booking.checkOut, { month: "short", day: "numeric", year: "numeric" })}<span className="admin-cell-secondary">{booking.guests} guests</span></td>
-                  <td>{booking.reference}</td>
-                  <td>{formatDate(booking.createdAt)}</td>
-                  <td><select className={`admin-status-select ${statusClass(booking.status)}`} value={booking.status} disabled={updating === booking._id} onChange={(event) => updateStatus(booking, event.target.value)} aria-label={`Update status for ${booking.reference}`}>{bookingStatuses.map((status) => <option value={status} key={status}>{bookingStatusLabels[status]}</option>)}</select></td>
-                </tr>
+                <Fragment key={booking._id}>
+                  <tr>
+                    <td><strong>{booking.guestName}</strong><span className="admin-cell-secondary"><a href={`mailto:${encodeURIComponent(booking.email)}`}>{booking.email}</a></span><span className="admin-cell-secondary"><a href={`tel:${encodeURIComponent(booking.phone)}`}>{booking.phone}</a></span></td>
+                    <td><strong>{booking.hotelName}</strong><span className="admin-cell-secondary">{booking.roomName || booking.roomCategory}</span></td>
+                    <td>{formatDate(booking.checkIn, { month: "short", day: "numeric" })} – {formatDate(booking.checkOut, { month: "short", day: "numeric", year: "numeric" })}<span className="admin-cell-secondary">{booking.guests} guests</span></td>
+                    <td>{booking.reference}</td>
+                    <td>{formatDate(booking.createdAt)}</td>
+                    <td><select className={`admin-status-select ${statusClass(booking.status)}`} value={booking.status} disabled={updating === booking._id} onChange={(event) => updateStatus(booking, event.target.value)} aria-label={`Update status for ${booking.reference}`}>{bookingStatuses.map((status) => <option value={status} key={status}>{bookingStatusLabels[status]}</option>)}</select></td>
+                    <td><button className="admin-row-detail-toggle" type="button" aria-expanded={expandedBooking === booking._id} aria-controls={`booking-details-${booking._id}`} onClick={() => setExpandedBooking((current) => current === booking._id ? "" : booking._id)}>{expandedBooking === booking._id ? "Hide" : "Details"}</button></td>
+                  </tr>
+                  {expandedBooking === booking._id && (
+                    <tr className="admin-booking-details-row" key={`${booking._id}-details`}>
+                      <td colSpan={7}>
+                        <div className="admin-booking-details" id={`booking-details-${booking._id}`}>
+                          <div><span>Guest</span><strong>{booking.guestName}</strong><a href={`mailto:${encodeURIComponent(booking.email)}`}>{booking.email}</a><a href={`tel:${encodeURIComponent(booking.phone)}`}>{booking.phone}</a></div>
+                          <div><span>Requested stay</span><strong>{booking.hotelName}</strong><p>{booking.roomName || booking.roomCategory} · {booking.guests} guests</p><p>{formatDate(booking.checkIn, { dateStyle: "long" })} – {formatDate(booking.checkOut, { dateStyle: "long" })}</p></div>
+                          <div><span>Request</span><strong>{booking.reference}</strong><p>Received {formatDate(booking.createdAt, { dateStyle: "long" })}</p><p>Status: {bookingStatusLabels[booking.status] || booking.status}</p></div>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}</tbody>
             </table>
           </div>
