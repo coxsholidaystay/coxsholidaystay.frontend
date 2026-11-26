@@ -16,6 +16,7 @@ const emptyRoom = {
   shortDescription: "",
   description: "",
   imageAlt: "",
+  videoUrl: "",
   capacity: "",
   adults: "",
   children: "0",
@@ -53,6 +54,7 @@ function toFormRoom(room) {
     ...emptyRoom,
     ...room,
     imageAlt: room.imageAlt || `${room.name} at ${room.hotelName}`,
+    videoUrl: room.videoUrl || "",
     capacity: String(room.capacity ?? ""),
     adults: String(room.adults ?? ""),
     children: String(room.children ?? 0),
@@ -87,9 +89,9 @@ export default function RoomAdminForm({ roomId }) {
   const [bedsText, setBedsText] = useState("");
   const [amenitiesText, setAmenitiesText] = useState("");
   const [highlightsText, setHighlightsText] = useState("");
-  const [imagesText, setImagesText] = useState("");
   const [loading, setLoading] = useState(editing);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
   const [error, setError] = useState("");
   const [properties, setProperties] = useState(hotels);
 
@@ -124,7 +126,6 @@ export default function RoomAdminForm({ roomId }) {
         setBedsText(nextValues.beds.map((bed) => `${bed.type}: ${bed.count}`).join("\n"));
         setAmenitiesText(formatList(nextValues.amenities));
         setHighlightsText(formatList(nextValues.highlights));
-        setImagesText(formatList(nextValues.images));
       })
       .catch((loadError) => { if (active) setError(loadError.message); })
       .finally(() => { if (active) setLoading(false); });
@@ -147,8 +148,63 @@ export default function RoomAdminForm({ roomId }) {
     }));
   }
 
+  async function uploadImages(event) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!files.length) return;
+    if (files.length + values.images.length > 12) {
+      setError("A room can have up to 12 photos. Remove a photo before adding more.");
+      return;
+    }
+
+    setUploadingImages(true);
+    setError("");
+    try {
+      for (const file of files) {
+        if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)) {
+          throw new Error(`${file.name}: choose a JPEG, PNG, WebP, or AVIF image.`);
+        }
+        if (file.size > 8 * 1024 * 1024) {
+          throw new Error(`${file.name}: images must be 8 MB or smaller.`);
+        }
+        const formData = new FormData();
+        formData.append("image", file);
+        const response = await fetch(`${apiBase}/api/admin/rooms/images`, {
+          method: "POST",
+          credentials: "include",
+          body: formData
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `Couldn't upload ${file.name}.`);
+        setValues((current) => ({ ...current, images: [...current.images, data.image.url] }));
+      }
+    } catch (uploadError) {
+      setError(uploadError.message === "Failed to fetch"
+        ? "The image upload service is unavailable. Check that the API is running."
+        : uploadError.message);
+    } finally {
+      setUploadingImages(false);
+    }
+  }
+
+  function removeImage(imageIndex) {
+    setValues((current) => ({
+      ...current,
+      images: current.images.filter((_image, index) => index !== imageIndex),
+      ...(imageIndex === 0 ? { imageAlt: "" } : {})
+    }));
+  }
+
   async function submitRoom(event) {
     event.preventDefault();
+    if (uploadingImages) {
+      setError("Wait for the photo upload to finish before saving the room.");
+      return;
+    }
+    if (!values.images.length) {
+      setError("Upload at least one room photo before saving.");
+      return;
+    }
     setSubmitting(true);
     setError("");
 
@@ -158,6 +214,7 @@ export default function RoomAdminForm({ roomId }) {
     }).filter((bed) => bed.type);
     const payload = {
       ...values,
+      videoUrl: values.videoUrl.trim(),
       capacity: Number(values.capacity),
       adults: Number(values.adults),
       children: Number(values.children),
@@ -176,7 +233,7 @@ export default function RoomAdminForm({ roomId }) {
       beds,
       amenities: splitLines(amenitiesText),
       highlights: splitLines(highlightsText),
-      images: splitLines(imagesText)
+      images: values.images
     };
 
     try {
@@ -316,12 +373,28 @@ export default function RoomAdminForm({ roomId }) {
                 <section className="admin-form-section">
                   <div className="admin-form-section-heading"><span>04</span><div><h2>Photos &amp; room features</h2><p>Share room photos and the amenities guests can expect.</p></div></div>
                   <div className="admin-form-grid">
-                    <label className="admin-field admin-field-full">Room photo URLs <span className="admin-field-hint">One public HTTPS image URL per line. The first is used as the cover photo. Add up to 12 images.</span>
-                      <textarea value={imagesText} onChange={(event) => setImagesText(event.target.value)} placeholder="https://images.example.com/your-room.jpg" rows={3} required />
+                    <label className="admin-field admin-field-full">Upload room photos <span className="admin-field-hint">Choose JPEG, PNG, WebP, or AVIF files up to 8 MB each. The first photo is the cover image; up to 12 photos.</span>
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={uploadImages} disabled={uploadingImages || submitting || values.images.length >= 12} />
+                      {uploadingImages && <span className="admin-field-hint" role="status">Uploading photos securely…</span>}
+                      {values.images.length > 0 && (
+                        <div className="room-image-upload-grid" aria-label="Uploaded room photos">
+                          {values.images.map((image, index) => (
+                            <figure key={`${image}-${index}`}>
+                              <img src={image} alt={index === 0 ? values.imageAlt || "Room cover preview" : `Room photo ${index + 1}`} />
+                              <figcaption>{index === 0 ? "Cover photo" : `Photo ${index + 1}`}</figcaption>
+                              <button type="button" onClick={() => removeImage(index)} disabled={uploadingImages || submitting} aria-label={`Remove photo ${index + 1}`}>Remove</button>
+                            </figure>
+                          ))}
+                        </div>
+                      )}
                     </label>
                     <label className="admin-field admin-field-full">Cover photo description (alt text)
                       <input name="imageAlt" value={values.imageAlt} onChange={updateField} placeholder="e.g. King bed and balcony overlooking the sea" maxLength={240} />
                       <span className="admin-field-hint">Describe what is visible in the first photo so guests using screen readers can understand it.</span>
+                    </label>
+                    <label className="admin-field admin-field-full">Room video link (optional)
+                      <input type="url" name="videoUrl" value={values.videoUrl} onChange={updateField} placeholder="https://www.youtube.com/watch?v=..." maxLength={2048} />
+                      <span className="admin-field-hint">Paste a YouTube, Vimeo, or other public video link. Guests can open it from the room page.</span>
                     </label>
                     <label className="admin-field admin-field-full">Amenities <span className="admin-field-hint">One amenity per line.</span>
                       <textarea value={amenitiesText} onChange={(event) => setAmenitiesText(event.target.value)} placeholder={"Free Wi-Fi\nAir conditioning\nCoffee and tea maker"} rows={5} required />
@@ -355,9 +428,9 @@ export default function RoomAdminForm({ roomId }) {
 
                 <div className="admin-form-actions">
                   <Link className="admin-secondary-button" href="/dashboard/rooms">Cancel</Link>
-                  <button className="admin-primary-button" type="submit" disabled={submitting}>
-                    {submitting ? "Saving room…" : editing ? "Save room details" : "Add room to catalog"}
-                    {!submitting && <span aria-hidden="true">↗</span>}
+                  <button className="admin-primary-button" type="submit" disabled={submitting || uploadingImages}>
+                    {uploadingImages ? "Uploading photos…" : submitting ? "Saving room…" : editing ? "Save room details" : "Add room to catalog"}
+                    {!submitting && !uploadingImages && <span aria-hidden="true">↗</span>}
                   </button>
                 </div>
               </form>

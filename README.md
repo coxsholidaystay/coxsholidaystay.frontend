@@ -36,6 +36,9 @@ appear, and each confirmed request is counted as one room unit.
 The room add/edit form includes property and room identity, occupancy and bed
 layout, size and view, price and inventory, meal plan, photos with cover-image
 description, amenities, highlights, accessibility, and stay policies.
+Room photos can be uploaded directly from the form to Cloudinary; the backend
+must have its Cloudinary credentials configured. An optional room video URL
+can also be added and is shown as a link on the guest-facing room page.
 
 Development output is written to `.next-dev`, separately from the `.next`
 production build directory, so running the dev server and building the project

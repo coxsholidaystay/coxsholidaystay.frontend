@@ -91,7 +91,9 @@ export default function RoomDetails({ roomId }) {
               key={`${image}-${index}`}
               className={`room-gallery-image room-gallery-image-${index + 1}`}
               src={image}
-              alt={`${room.name} room photo ${index + 1}`}
+              alt={index === 0
+                ? room.imageAlt
+                : `${room.name} room photo ${index + 1}`}
               loading={index ? "lazy" : "eager"}
             />
           ))}
@@ -111,6 +113,16 @@ export default function RoomDetails({ roomId }) {
               <h2>Make yourself <em>at home.</em></h2>
               <p className="room-detail-copy">{room.description}</p>
             </section>
+
+            {room.videoUrl && (
+              <section className="room-detail-section room-video-link">
+                <p className="eyebrow">TAKE A CLOSER LOOK</p>
+                <h2>Room video</h2>
+                <a href={room.videoUrl} target="_blank" rel="noreferrer">
+                  Watch a room tour <span aria-hidden="true">↗</span>
+                </a>
+              </section>
+            )}
 
             <section className="room-detail-section">
               <p className="eyebrow">SLEEP WELL</p>

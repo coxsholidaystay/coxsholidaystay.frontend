@@ -4608,6 +4608,70 @@ select:focus-visible {
   opacity: 1;
 }
 
+.admin-field input[type="file"] {
+  min-height: 45px;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.admin-field input[type="file"]::file-selector-button {
+  min-height: 30px;
+  margin-right: 10px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  background: #f7f6f0;
+  color: var(--olive-dark);
+  cursor: pointer;
+  font: inherit;
+}
+
+.room-image-upload-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.room-image-upload-grid figure {
+  min-width: 0;
+  position: relative;
+  margin: 0;
+  border: 1px solid var(--line);
+  background: #fffefa;
+}
+
+.room-image-upload-grid img {
+  display: block;
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+  background: #ebe9e0;
+}
+
+.room-image-upload-grid figcaption {
+  overflow: hidden;
+  padding: 6px 7px 0;
+  color: var(--muted);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.room-image-upload-grid button {
+  margin: 4px 7px 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #925347;
+  cursor: pointer;
+  font-size: 8px;
+}
+
+.room-image-upload-grid button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .admin-field > small {
   color: var(--muted);
   font-size: 8px;
